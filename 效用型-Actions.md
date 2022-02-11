@@ -63,3 +63,42 @@
 * 该方法返回布尔值，但目前没什么用处。
 
 正如前面提到，GridBuilder 只能构建一些简单的选牌行动，过于复杂的选牌行动需要其他 Actions 的配合或是额外写一个专门的 Action. 不过目前我写了那么多奇怪的效果，基本用一个 GridBuilder 就能实现。
+
+### SimpleHandCardSelectBuilder
+手牌选牌构建器，以下简称 HandBuilder，和 GridBuilder 的目的一样，快速构造一些简单的选牌行动，避免重复而不必要的行动。
+
+一个简单的例子，选择丢弃手牌中最多 3 张牌，每张抽 1 张相同类型的牌：
+
+```java
+    @Override
+    public void use(AbstractPlayer p, AbstractMonster m) {
+        addToBot(new SimpleHandCardSelectBuilder(c -> true)
+                .setAmount(magicNumber)
+                .setCanPickZero(true)
+                .setAnyNumber(true)
+                .setMsg("丢弃，每张抽 1 张类型相同的牌")
+                .setManipulator(new HandCardManipulator() {
+                    @Override
+                    public boolean manipulate(AbstractCard card, int index) {
+                        p.hand.moveToDiscardPile(card);
+                        card.triggerOnManualDiscard();
+                        GameActionManager.incrementDiscard(false);
+                        addToBot(new DrawExptCardAction(p, 1, c -> c.type == card.type && c != card));
+                        return false;
+                    }
+                })
+        );
+    }
+```
+
+构建一个 HandBuilder 用到的方法和构建一个 GridBuilder 用到的方法大同小异，同样地，返回值也是你所构建的 HandBuilder 本身。下面对一些比较特殊的方法进行说明。
+
+`setCanPickZero(boolean)`: 和 GridBuilder 中的 `setCanCancel` 方法基本一致，决定玩家能否取消这次选牌行为，默认为假。
+
+`setMsg(String)`: 同样是设置提示文本，但要注意手牌选择界面自带 **选择 [可选牌数量] 张牌** 提示文本作为开头。
+
+`setManipulator(HandCardManipulator)`: 你想要对玩家选择的牌进行什么处理，需要传递一个 `HandCardManipulator` 类的实例，该类和前面提到的 `GridCardManipulator` 类似，只有一个方法 `manipulate(AbstractCard card, int index): boolean`.
+
+* `card` 是玩家所选择的牌，在上面的例子中就是玩家想要丢弃的牌。
+* `index` 是该牌在所有玩家选择的牌中的序号，从 0 开始。一般在屏幕上最左边的牌序号就是 0.
+* 该方法返回布尔值，和 `GridCardManipulator` 不同，该方法返回的布尔值决定了玩家所选牌的最终去向。返回真时，玩家所选的牌会回到玩家手牌，返回假时，选择的牌不会回到手牌，但此时如果你不决定 `card` 的最终去向，那么它会不存在任何地方，简称——出 bug.
