@@ -6,5 +6,5 @@
 
 ## 导航
 1. [安装及使用](https://github.com/Somdy/LazyManKits/wiki/%E5%AE%89%E8%A3%85%E5%8F%8A%E4%BD%BF%E7%94%A8)
-2. 分支升级
+2. [分支升级](https://github.com/Somdy/LazyManKits/wiki/%E5%88%86%E6%94%AF%E5%8D%87%E7%BA%A7)
 3. 效用型 Actions
