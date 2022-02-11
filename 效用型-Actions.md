@@ -1,5 +1,7 @@
 一些可能有助于提高 Mod 开发效率的工具类行动. 大多数简明易懂，不过多介绍。
 
+***
+
 ### SimpleGridCardSelectBuilder
 网格选牌构建器，以下简称 GridBuilder，能快速构造一些简单的选牌行动，避免重复而不必要的行动。
 
@@ -64,6 +66,8 @@
 
 正如前面提到，GridBuilder 只能构建一些简单的选牌行动，过于复杂的选牌行动需要其他 Actions 的配合或是额外写一个专门的 Action. 不过目前我写了那么多奇怪的效果，基本用一个 GridBuilder 就能实现。
 
+***
+
 ### SimpleHandCardSelectBuilder
 手牌选牌构建器，以下简称 HandBuilder，和 GridBuilder 的目的一样，快速构造一些简单的选牌行动，避免重复而不必要的行动。
 
@@ -102,3 +106,48 @@
 * `card` 是玩家所选择的牌，在上面的例子中就是玩家想要丢弃的牌。
 * `index` 是该牌在所有玩家选择的牌中的序号，从 0 开始。一般在屏幕上最左边的牌序号就是 0.
 * 该方法返回布尔值，和 `GridCardManipulator` 不同，该方法返回的布尔值决定了玩家所选牌的最终去向。返回真时，玩家所选的牌会回到玩家手牌，返回假时，选择的牌不会回到手牌，但此时如果你不决定 `card` 的最终去向，那么它会不存在任何地方，简称——出 bug.
+
+***
+
+### SimpleXCostActionBuilder
+X 费行动构建器，以下简称 XCostBuilder. XCostBuilder 可以用于构建一些简单的 X 费行动，原版的所有 X 费都可以用 XCostBuilder 构建。墨水瓶等原版有关 X 费的效果都会在 XCostBuilder 内部进行处理，你在构建行动时无需考虑这些东西。不过 XCostBuilder 目前写得有点抽象，所以这里只是举几个例子。
+
+首先举个用 XCostBuilder 构建原版 [聚能成刃](https://slay-the-spire.fandom.com/wiki/Conjure_Blade) 行动的例子：
+
+```java
+    @Override
+    public void use(AbstractPlayer p, AbstractMonster m) {
+        addToBot(new SimpleXCostActionBuilder(freeToPlayOnce, energyOnUse, upgraded)
+                .addEffect((index, origin) -> origin)
+                .addUpgradeModifier((index, origin) -> origin + 1)
+                .addAction(effect -> {
+                    Expunger card = new Expunger();
+                    card.setX(effect);
+                    addToTop(new MakeTempCardInDrawPileAction(card, 1, true, true));
+                })
+                .build()
+        );
+    }
+```
+
+还有一个例子来源于原始进化 Mod 中猎人某张卡的[某个分支](https://github.com/Somdy/PrimitiveEvolution/blob/ca434c9a441e4649819dbd76dcafe4f97aaac23c/src/main/java/rs/primitiveevolution/cards/silent/SkewerEvo.java#L129)，其效果为 _造成 N 点伤害 X 次。每次造成未被格挡的伤害时，获得等量的格挡。_ ：
+
+```java
+    @Override
+    public void use(AbstractPlayer p, AbstractMonster m) {
+        addToBot(new SimpleXCostActionBuilder(freeToPlayOnce, energyOnUse, upgraded)
+                .addEffect((index, origin) -> origin)
+                .addAction(effect -> {
+                    for (int i = 0; i < effect; i++) {
+                        addToBot(new DamageCallbackBuilder(m, crtDmgInfo(p, damage, damageTypeForTurn), BLUNT_LIGHT,
+                                c -> {
+                                    if (c.lastDamageTaken > 0)
+                                        addToTop(new GainBlockAction(p, c, c.lastDamageTaken));
+                                }));
+                    }
+                })
+                .build()
+        );
+    }
+```
+
