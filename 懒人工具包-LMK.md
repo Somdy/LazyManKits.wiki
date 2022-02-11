@@ -5,6 +5,6 @@
 **严格来说只适用于 Steam 正版版本，其他版本一概不考虑。**
 
 ## 导航
-1. 安装及使用
+1. [安装及使用](https://github.com/Somdy/LazyManKits/wiki/%E5%AE%89%E8%A3%85%E5%8F%8A%E4%BD%BF%E7%94%A8)
 2. 分支升级
 3. 效用型 Actions
